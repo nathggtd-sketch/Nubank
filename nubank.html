@@ -1,0 +1,1309 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#820AD1">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.png">
+    <title>Nubank</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        'nu-purple': '#820AD1',
+                        'nu-purple-dark': '#6d08b0',
+                        'nu-gray': '#F0F1F5'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+        input, textarea { -webkit-user-select: text; user-select: text; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FFFFFF;
+            margin: 0;
+            padding: 0;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            overscroll-behavior-y: none;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes loadingBar {
+            0% { width: 0%; }
+            45% { width: 55%; }
+            85% { width: 92%; }
+            100% { width: 100%; }
+        }
+        .animate-loading-bar {
+            animation: loadingBar 1.85s ease-out forwards;
+        }
+
+        /* ================= MODO ESCURO (FIEL AO NUBANK REAL) ================= */
+        body.dark,
+        body.dark .bg-white,
+        body.dark #home-screen,
+        body.dark [id$="-screen"]:not(#qr-scanner-screen) {
+            background-color: #000000 !important;
+            color: #FFFFFF !important;
+        }
+        body.dark .bg-nu-gray,
+        body.dark .bg-gray-50 {
+            background-color: #1C1C1E !important;
+            color: #FFFFFF !important;
+        }
+        body.dark .hover\:bg-gray-100:hover,
+        body.dark .hover\:bg-gray-200:hover,
+        body.dark .hover\:bg-gray-200\/80:hover,
+        body.dark .active\:bg-gray-50:active,
+        body.dark .active\:bg-gray-200:active {
+            background-color: #2C2C2E !important;
+        }
+        body.dark .bg-gray-200 {
+            background-color: #2C2C2E !important;
+        }
+        body.dark .text-gray-900,
+        body.dark .text-gray-800 {
+            color: #FFFFFF !important;
+        }
+        body.dark .text-gray-700,
+        body.dark .text-gray-600 {
+            color: #D1D1D6 !important;
+        }
+        body.dark .text-gray-500,
+        body.dark .text-gray-400 {
+            color: #8E8E93 !important;
+        }
+        body.dark .border-gray-100,
+        body.dark .border-gray-200,
+        body.dark .border-gray-300,
+        body.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+        body.dark .divide-gray-200\/80 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #2C2C2E !important;
+        }
+        body.dark .bg-purple-50,
+        body.dark .bg-purple-100 {
+            background-color: rgba(130, 10, 209, 0.22) !important;
+        }
+        body.dark input,
+        body.dark textarea {
+            color: #FFFFFF !important;
+        }
+        body.dark input::placeholder,
+        body.dark textarea::placeholder {
+            color: #636366 !important;
+        }
+        body.dark #help-modal > div,
+        body.dark #edit-modal > div {
+            background-color: #1C1C1E !important;
+            border: 1px solid #2C2C2E;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-white">
+    <!-- Container mobile -->
+    <div class="w-full bg-white min-h-screen relative overflow-x-hidden flex flex-col">
+
+        <!-- ================= TELA INICIAL (ONBOARDING ÚNICO) ================= -->
+        <div id="onboarding-screen" class="hidden fixed inset-0 w-full bg-white z-[120] flex-col overflow-y-auto no-scrollbar">
+            <div class="bg-nu-purple text-white px-6 pt-10 pb-8">
+                <span class="text-3xl font-extrabold tracking-tighter">nu</span>
+                <h1 class="text-2xl font-bold mt-5 leading-snug">Configure sua conta</h1>
+                <p class="text-sm text-white/80 mt-1.5">Essa tela aparece apenas uma vez para definir seus dados iniciais.</p>
+            </div>
+
+            <div class="px-6 py-6 space-y-5 flex-1">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Nome completo</label>
+                    <input id="onboard-fullname-input" type="text" placeholder="Ex: Lucas Silva" class="w-full pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-base font-semibold text-gray-900 bg-transparent">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Como quer ser chamado (nome)</label>
+                    <input id="onboard-nickname-input" type="text" placeholder="Ex: Lucas" class="w-full pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-base font-semibold text-gray-900 bg-transparent">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Saldo inicial</label>
+                        <div class="border-b-2 border-gray-200 focus-within:border-nu-purple pb-1.5 flex items-baseline gap-1.5">
+                            <span class="text-sm font-bold text-gray-500">R$</span>
+                            <input id="onboard-balance-input" type="text" inputmode="numeric" placeholder="0,00" oninput="maskCurrencyInput(this)" class="w-full text-lg font-bold text-gray-900 outline-none bg-transparent">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Limite empréstimo</label>
+                        <div class="border-b-2 border-gray-200 focus-within:border-nu-purple pb-1.5 flex items-baseline gap-1.5">
+                            <span class="text-sm font-bold text-gray-500">R$</span>
+                            <input id="onboard-loan-input" type="text" inputmode="numeric" placeholder="0,00" oninput="maskCurrencyInput(this)" class="w-full text-lg font-bold text-gray-900 outline-none bg-transparent">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Fatura atual</label>
+                        <div class="border-b-2 border-gray-200 focus-within:border-nu-purple pb-1.5 flex items-baseline gap-1.5">
+                            <span class="text-sm font-bold text-gray-500">R$</span>
+                            <input id="onboard-invoice-input" type="text" inputmode="numeric" placeholder="0,00" oninput="maskCurrencyInput(this)" class="w-full text-lg font-bold text-gray-900 outline-none bg-transparent">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Limite cartão</label>
+                        <div class="border-b-2 border-gray-200 focus-within:border-nu-purple pb-1.5 flex items-baseline gap-1.5">
+                            <span class="text-sm font-bold text-gray-500">R$</span>
+                            <input id="onboard-limit-input" type="text" inputmode="numeric" placeholder="0,00" oninput="maskCurrencyInput(this)" class="w-full text-lg font-bold text-gray-900 outline-none bg-transparent">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-nu-gray border border-gray-200/80">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-nu-purple text-white font-extrabold text-sm tracking-tighter flex items-center justify-center shrink-0">nu</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-bold text-gray-900">Nubank</p>
+                            <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">Receba avisos de Pix, compras no cartão, fatura, recargas e empréstimos.</p>
+                            <button type="button" id="onboard-notif-btn" onclick="requestNotificationPermission()" class="mt-3 px-4 py-2 rounded-full bg-purple-100 text-nu-purple font-semibold text-xs active:scale-95 transition">
+                                Permita o app mandar notificações
+                            </button>
+                            <p id="onboard-notif-status" class="text-[11px] text-gray-500 mt-1.5"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="onboard-error" class="hidden text-xs text-red-600 font-medium">Informe pelo menos o nome completo ou o nome para continuar.</p>
+            </div>
+
+            <div class="p-6 border-t border-gray-100">
+                <button onclick="completeOnboarding()" class="w-full py-4 rounded-full bg-nu-purple hover:bg-nu-purple-dark text-white font-semibold text-base active:scale-[0.98] transition shadow-lg">
+                    Começar a usar
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= TELA INICIAL ================= -->
+        <div id="home-screen" class="flex-1 flex flex-col overflow-y-auto no-scrollbar pb-24">
+            <!-- Header Roxo -->
+            <header class="bg-nu-purple text-white px-5 pt-6 pb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <button onclick="openProfileScreen()" class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center overflow-hidden active:scale-95 transition">
+                        <img id="home-avatar-img" src="" alt="Foto de perfil" class="hidden w-full h-full object-cover">
+                        <i id="home-avatar-icon" data-lucide="user" class="w-6 h-6 text-white"></i>
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <button onclick="togglePrivacy()" class="p-1.5 rounded-full hover:bg-white/10 active:scale-95 transition" title="Ocultar/Mostrar valores">
+                            <i id="privacy-eye-icon" data-lucide="eye" class="w-6 h-6 text-white"></i>
+                        </button>
+                        <button onclick="toggleDarkMode()" class="p-1.5 rounded-full hover:bg-white/10 active:scale-95 transition" title="Alternar modo escuro">
+                            <i id="theme-toggle-icon" data-lucide="moon" class="w-6 h-6 text-white"></i>
+                        </button>
+                        <button onclick="showHelp('Central de Ajuda: toque em qualquer valor (Saldo, Empréstimo, Fatura ou Nome) para editar diretamente.')" class="p-1.5 rounded-full hover:bg-white/10 active:scale-95 transition">
+                            <i data-lucide="help-circle" class="w-6 h-6 text-white"></i>
+                        </button>
+                        <button onclick="openInviteScreen()" class="p-1.5 rounded-full hover:bg-white/10 active:scale-95 transition">
+                            <i data-lucide="mail" class="w-6 h-6 text-white"></i>
+                        </button>
+                    </div>
+                </div>
+                <button onclick="openEditModal('name')" class="text-left active:opacity-80 transition">
+                    <h1 class="text-lg font-semibold">Olá, <span id="greeting-name">Usuário</span></h1>
+                </button>
+            </header>
+
+            <!-- Saldo em conta -->
+            <section class="px-5 py-5 border-b border-gray-100">
+                <div class="flex items-center justify-between mb-2">
+                    <button onclick="openAccountScreen()" class="text-left">
+                        <h2 class="text-lg font-semibold text-gray-900">Conta</h2>
+                    </button>
+                    <button onclick="openAccountScreen()" class="p-1 text-gray-500">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <button onclick="openEditModal('balance')" class="text-left active:opacity-70 transition">
+                    <p id="balance-display" class="text-2xl font-bold text-gray-900 tracking-tight">R$ 0,00</p>
+                </button>
+
+                <!-- Carrossel de Atalhos -->
+                <div class="flex gap-3 overflow-x-auto no-scrollbar mt-6 -mx-5 px-5 pb-1">
+                    <button onclick="openPixArea()" class="flex flex-col items-center gap-2 min-w-[74px] active:scale-95 transition">
+                        <div class="w-[70px] h-[70px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="qr-code" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-medium text-gray-900 text-center leading-tight">Área Pix</span>
+                    </button>
+
+                    <button onclick="openPayArea()" class="flex flex-col items-center gap-2 min-w-[74px] active:scale-95 transition">
+                        <div class="w-[70px] h-[70px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="barcode" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-medium text-gray-900 text-center leading-tight">Pagar</span>
+                    </button>
+
+                    <button onclick="openLoanArea()" class="flex flex-col items-center gap-2 min-w-[74px] active:scale-95 transition">
+                        <div class="w-[70px] h-[70px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="hand-coins" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-medium text-gray-900 text-center leading-tight">Pegar<br>emprestado</span>
+                    </button>
+
+                    <button onclick="openTransferArea()" class="flex flex-col items-center gap-2 min-w-[74px] active:scale-95 transition">
+                        <div class="w-[70px] h-[70px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="arrow-left-right" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-medium text-gray-900 text-center leading-tight">Transferir</span>
+                    </button>
+
+                    <button onclick="openRechargeArea()" class="flex flex-col items-center gap-2 min-w-[74px] active:scale-95 transition">
+                        <div class="w-[70px] h-[70px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="smartphone" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-medium text-gray-900 text-center leading-tight">Recarga<br>de celular</span>
+                    </button>
+
+                    <button onclick="openBoxesArea()" class="flex flex-col items-center gap-2 min-w-[74px] active:scale-95 transition">
+                        <div class="w-[70px] h-[70px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="piggy-bank" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-medium text-gray-900 text-center leading-tight">Caixinhas</span>
+                    </button>
+                </div>
+
+                <!-- Meus cartões -->
+                <button onclick="openCardsArea()" class="w-full mt-6 bg-nu-gray hover:bg-gray-200/80 rounded-2xl px-4 py-3.5 flex items-center gap-3 active:scale-[0.99] transition">
+                    <i data-lucide="credit-card" class="w-5 h-5 text-gray-900"></i>
+                    <span class="text-sm font-semibold text-gray-900">Meus cartões</span>
+                </button>
+
+                <!-- Card de Empréstimo -->
+                <button onclick="openLoanArea()" class="w-full mt-4 bg-nu-gray hover:bg-gray-200/80 rounded-2xl p-4 text-left active:scale-[0.99] transition">
+                    <p class="text-sm text-gray-800 leading-snug">
+                        Você tem até <span class="text-nu-purple font-semibold" id="loan-card-amount">R$ 0,00</span> disponíveis para empréstimo.
+                    </p>
+                </button>
+            </section>
+
+            <!-- Cartão de crédito -->
+            <section class="px-5 py-5 border-b border-gray-100">
+                <div class="flex items-center justify-between mb-2">
+                    <button onclick="openCreditCardScreen()" class="text-left">
+                        <h2 class="text-lg font-semibold text-gray-900">Cartão de crédito</h2>
+                    </button>
+                    <button onclick="openCreditCardScreen()" class="p-1 text-gray-500">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-gray-500">Fatura atual</p>
+                <button onclick="openEditModal('invoice')" class="text-left active:opacity-70 transition">
+                    <p id="invoice-display" class="text-2xl font-bold text-gray-900 mt-0.5 tracking-tight">R$ 0,00</p>
+                </button>
+                <button onclick="openEditModal('limit')" class="block text-left mt-1 active:opacity-70 transition">
+                    <p class="text-sm text-gray-500">Limite disponível de <span id="limit-display" class="font-semibold text-gray-700">R$ 0,00</span></p>
+                </button>
+            </section>
+
+            <!-- Empréstimo -->
+            <section class="px-5 py-5 border-b border-gray-100">
+                <div class="flex items-center justify-between mb-2">
+                    <button onclick="openLoanArea()" class="text-left">
+                        <h2 class="text-lg font-semibold text-gray-900">Empréstimo</h2>
+                    </button>
+                    <button onclick="openLoanArea()" class="p-1 text-gray-500">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-gray-500">Valor disponível de até</p>
+                <button onclick="openEditModal('loan')" class="text-left active:opacity-70 transition">
+                    <p id="loan-display" class="text-lg font-bold text-gray-900 mt-0.5">R$ 0,00</p>
+                </button>
+            </section>
+        </div>
+
+        <!-- ================= TELA DE PERFIL ================= -->
+        <div id="profile-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col overflow-y-auto no-scrollbar">
+            <div class="bg-nu-purple text-white px-5 pt-6 pb-7">
+                <div class="flex items-center justify-between mb-6">
+                    <button onclick="closeProfileScreen()" class="p-2 rounded-full hover:bg-white/10 active:scale-95 transition">
+                        <i data-lucide="x" class="w-6 h-6 text-white"></i>
+                    </button>
+                    <span class="text-sm font-semibold">Meu perfil</span>
+                    <div class="w-10"></div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <label class="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center overflow-hidden cursor-pointer shrink-0 active:scale-95 transition">
+                        <img id="profile-avatar-img" src="" alt="Foto de perfil" class="hidden w-full h-full object-cover">
+                        <i id="profile-avatar-icon" data-lucide="user" class="w-8 h-8 text-white"></i>
+                        <input type="file" accept="image/*" class="hidden" onchange="onProfilePhotoSelected(event)">
+                    </label>
+                    <div class="min-w-0">
+                        <h1 id="profile-name-display" class="text-xl font-bold truncate">Usuário</h1>
+                        <p class="text-xs text-white/80 mt-0.5">Agência 0001 • Conta 47767055-3</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 mt-4">
+                    <label class="text-xs font-semibold underline cursor-pointer">
+                        Trocar foto da galeria
+                        <input type="file" accept="image/*" class="hidden" onchange="onProfilePhotoSelected(event)">
+                    </label>
+                    <button id="profile-remove-photo-btn" onclick="removeProfilePhoto()" class="hidden text-xs font-semibold text-white/80 underline">
+                        Remover foto
+                    </button>
+                </div>
+            </div>
+            <div class="divide-y divide-gray-100">
+                <button onclick="closeProfileScreen(); openEditModal('name');" class="w-full px-5 py-4 flex items-center justify-between text-left active:bg-gray-50">
+                    <span class="text-sm font-semibold text-gray-900">Editar nome</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                </button>
+                <button onclick="closeProfileScreen(); openCardsArea();" class="w-full px-5 py-4 flex items-center justify-between text-left active:bg-gray-50">
+                    <span class="text-sm font-semibold text-gray-900">Meus cartões</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                </button>
+                <button onclick="closeProfileScreen(); openNotificationsCenter();" class="w-full px-5 py-4 flex items-center justify-between text-left active:bg-gray-50">
+                    <span class="text-sm font-semibold text-gray-900">Central de notificações</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                </button>
+                <button onclick="closeProfileScreen(); openInviteScreen();" class="w-full px-5 py-4 flex items-center justify-between text-left active:bg-gray-50">
+                    <span class="text-sm font-semibold text-gray-900">Convidar amigos</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= ÁREA PIX ================= -->
+        <div id="pix-screen" class="hidden fixed inset-0 w-full bg-white z-40 flex-col overflow-y-auto no-scrollbar">
+            <div class="flex items-center justify-between px-4 pt-5 pb-3">
+                <button onclick="closePixArea()" class="p-2 rounded-full hover:bg-gray-100 active:scale-95 transition">
+                    <i data-lucide="x" class="w-6 h-6 text-gray-700"></i>
+                </button>
+                <button onclick="showHelp('Na Área Pix você pode transferir, programar, ler QR Code, usar Copia e Cola, cobrar e depositar.')" class="p-2 rounded-full hover:bg-gray-100 active:scale-95 transition">
+                    <i data-lucide="help-circle" class="w-6 h-6 text-gray-700"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-2 pb-6">
+                <h1 class="text-3xl font-bold text-gray-900">Área Pix</h1>
+                <p class="text-sm text-gray-500 mt-2 leading-relaxed">Envie e receba pagamentos a qualquer hora e dia da semana, sem pagar nada por isso.</p>
+
+                <h2 class="text-lg font-semibold text-gray-900 mt-7 mb-4">Enviar</h2>
+                <div class="grid grid-cols-3 gap-y-6 gap-x-2">
+                    <button onclick="openPixTransferValue()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+                        <div class="w-[68px] h-[68px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="arrow-left-right" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-gray-900 text-center">Transferir</span>
+                    </button>
+                    <button onclick="openPixScheduleValue()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+                        <div class="w-[68px] h-[68px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="calendar-clock" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-gray-900 text-center">Programar</span>
+                    </button>
+                    <button onclick="openQrScanner()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+                        <div class="w-[68px] h-[68px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="scan-line" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-gray-900 text-center">Ler QR Code</span>
+                    </button>
+                    <button onclick="openPixCopyPaste()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+                        <div class="w-[68px] h-[68px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="copy" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-gray-900 text-center leading-tight">Pix Copia<br>e Cola</span>
+                    </button>
+                </div>
+
+                <h2 class="text-lg font-semibold text-gray-900 mt-8 mb-4">Receber</h2>
+                <div class="grid grid-cols-3 gap-y-6 gap-x-2">
+                    <button onclick="openPixChargeValue()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+                        <div class="w-[68px] h-[68px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="message-square-text" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-gray-900 text-center">Cobrar</span>
+                    </button>
+                    <button onclick="openDepositArea()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+                        <div class="w-[68px] h-[68px] rounded-full bg-nu-gray flex items-center justify-center">
+                            <i data-lucide="arrow-down-left" class="w-6 h-6 text-gray-900"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-gray-900 text-center">Depositar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ÁREA EMPRÉSTIMO ================= -->
+        <div id="loan-screen" class="hidden fixed inset-0 w-full bg-white z-40 flex-col">
+            <div class="flex items-center justify-between px-4 pt-5 pb-3">
+                <button onclick="closeLoanArea()" class="p-2 rounded-full hover:bg-gray-100">
+                    <i data-lucide="x" class="w-6 h-6 text-gray-700"></i>
+                </button>
+                <button onclick="showHelp('Toque no valor disponível para editar o limite máximo de empréstimo.')" class="p-2 rounded-full hover:bg-gray-100">
+                    <i data-lucide="help-circle" class="w-6 h-6 text-gray-700"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-2 pb-6">
+                <p class="text-sm text-gray-500">Valor disponível de até</p>
+                <button onclick="openEditModal('loan')" class="text-left active:opacity-70">
+                    <h1 id="loan-screen-amount" class="text-3xl font-bold text-gray-900 mt-1">R$ 0,00</h1>
+                </button>
+                <p class="text-xs text-gray-500 mt-2">Esse valor pode variar de acordo com as suas análises de crédito.</p>
+                <button onclick="openLoanSimScreen('Empréstimo pessoal')" class="mt-6 px-6 py-3 rounded-full bg-nu-purple text-white font-semibold text-sm active:scale-95 transition">
+                    Novo empréstimo
+                </button>
+            </div>
+            <div class="border-t border-gray-100 divide-y divide-gray-100">
+                <button onclick="openLoanSimScreen('Empréstimo pessoal')" class="w-full px-5 py-4 flex items-center justify-between active:bg-gray-50">
+                    <span class="text-sm font-semibold text-gray-900">Empréstimo pessoal</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                </button>
+                <button onclick="openLoanCollateralScreen()" class="w-full px-5 py-4 flex items-center justify-between active:bg-gray-50">
+                    <span class="text-sm font-semibold text-gray-900">Empréstimo com garantia</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                </button>
+                <button onclick="openMyLoansScreen()" class="w-full px-5 py-4 flex items-center justify-between active:bg-gray-50">
+                    <span class="text-sm font-semibold text-gray-900">Meus empréstimos</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Simulação de Empréstimo -->
+        <div id="loan-sim-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col overflow-y-auto no-scrollbar">
+            <div class="flex items-center px-4 pt-5 pb-3">
+                <button onclick="closeLoanSimScreen()" class="p-2 rounded-full hover:bg-gray-100 active:scale-95 transition">
+                    <i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-2 pb-8 flex-1">
+                <span id="loan-sim-type-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-purple-100 text-nu-purple">Empréstimo pessoal</span>
+                <h1 class="text-2xl font-bold text-gray-900 leading-snug mt-3">Qual valor você quer pegar emprestado?</h1>
+                <p class="text-sm text-gray-500 mt-1.5">Disponível até <strong id="loan-sim-available" class="text-gray-900">R$ 0,00</strong></p>
+
+                <div class="mt-6 border-b-2 border-gray-200 focus-within:border-nu-purple pb-2 flex items-baseline gap-2">
+                    <span class="text-2xl font-bold text-gray-900">R$</span>
+                    <input id="loan-sim-amount-input" type="text" inputmode="numeric" placeholder="0,00" oninput="maskCurrencyInput(this); updateLoanSimSummary();" class="w-full text-3xl font-bold text-gray-900 outline-none bg-transparent">
+                </div>
+                <p id="loan-sim-error" class="hidden text-xs text-red-600 font-medium mt-2">Valor deve ser maior que R$ 0 e até o seu limite disponível.</p>
+
+                <label class="block text-sm font-semibold text-gray-700 mt-6 mb-2">Em quantas parcelas?</label>
+                <div class="grid grid-cols-3 gap-2" id="loan-installments-grid">
+                    <button type="button" onclick="selectLoanInstallments(6, this)" class="loan-inst-btn py-3 rounded-2xl border-2 border-gray-200 text-sm font-semibold text-gray-900">6x</button>
+                    <button type="button" onclick="selectLoanInstallments(12, this)" class="loan-inst-btn py-3 rounded-2xl border-2 border-nu-purple bg-purple-50 text-sm font-semibold text-nu-purple">12x</button>
+                    <button type="button" onclick="selectLoanInstallments(18, this)" class="loan-inst-btn py-3 rounded-2xl border-2 border-gray-200 text-sm font-semibold text-gray-900">18x</button>
+                    <button type="button" onclick="selectLoanInstallments(24, this)" class="loan-inst-btn py-3 rounded-2xl border-2 border-gray-200 text-sm font-semibold text-gray-900">24x</button>
+                    <button type="button" onclick="selectLoanInstallments(36, this)" class="loan-inst-btn py-3 rounded-2xl border-2 border-gray-200 text-sm font-semibold text-gray-900">36x</button>
+                </div>
+
+                <div class="mt-6 p-4 rounded-2xl bg-nu-gray space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Valor da parcela</span>
+                        <span id="loan-sim-installment-value" class="font-bold text-gray-900">R$ 0,00</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Total a pagar</span>
+                        <span id="loan-sim-total-value" class="font-semibold text-gray-800">R$ 0,00</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Taxa de juros</span>
+                        <span id="loan-sim-rate-label" class="font-semibold text-gray-800">2,15% a.m.</span>
+                    </div>
+                </div>
+            </div>
+            <div class="p-5 border-t border-gray-100">
+                <button id="loan-sim-confirm-btn" onclick="contractLoan()" class="w-full py-4 rounded-full bg-nu-purple hover:bg-nu-purple-dark text-white font-semibold active:scale-[0.98] transition shadow-lg">
+                    Contratar empréstimo
+                </button>
+            </div>
+        </div>
+
+        <!-- Empréstimo com Garantia -->
+        <div id="loan-collateral-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col overflow-y-auto no-scrollbar">
+            <div class="flex items-center px-4 pt-5 pb-3">
+                <button onclick="closeLoanCollateralScreen()" class="p-2 rounded-full hover:bg-gray-100 active:scale-95 transition">
+                    <i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-2 pb-8 flex-1">
+                <h1 class="text-2xl font-bold text-gray-900 leading-snug">Empréstimo com garantia</h1>
+                <p class="text-sm text-gray-500 mt-1.5">Taxas mais baixas usando um bem ou investimento como garantia.</p>
+
+                <div class="mt-6 space-y-3">
+                    <button onclick="closeLoanCollateralScreen(); openLoanSimScreen('Garantia FGTS', 1.49);" class="w-full p-4 rounded-2xl bg-nu-gray text-left flex items-center justify-between active:scale-[0.99] transition">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-900">Antecipação do FGTS</p>
+                            <p class="text-xs text-gray-500 mt-0.5">A partir de 1,49% ao mês</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                    </button>
+                    <button onclick="closeLoanCollateralScreen(); openLoanSimScreen('Garantia Investimentos', 1.29);" class="w-full p-4 rounded-2xl bg-nu-gray text-left flex items-center justify-between active:scale-[0.99] transition">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-900">Dinheiro guardado / Caixinhas</p>
+                            <p class="text-xs text-gray-500 mt-0.5">A partir de 1,29% ao mês</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                    </button>
+                    <button onclick="closeLoanCollateralScreen(); openLoanSimScreen('Garantia Veículo', 1.19);" class="w-full p-4 rounded-2xl bg-nu-gray text-left flex items-center justify-between active:scale-[0.99] transition">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-900">Veículo em garantia</p>
+                            <p class="text-xs text-gray-500 mt-0.5">A partir de 1,19% ao mês</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Meus Empréstimos -->
+        <div id="my-loans-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col overflow-y-auto no-scrollbar">
+            <div class="flex items-center px-4 pt-5 pb-3">
+                <button onclick="closeMyLoansScreen()" class="p-2 rounded-full hover:bg-gray-100 active:scale-95 transition">
+                    <i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-2 pb-8 flex-1">
+                <h1 class="text-2xl font-bold text-gray-900 leading-snug">Meus empréstimos</h1>
+                <p class="text-sm text-gray-500 mt-1.5">Acompanhe seus contratos ativos.</p>
+                <div id="my-loans-list" class="mt-6 space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- ================= FLUXO TRANSFERIR PIX ================= -->
+        <div id="pix-transfer-value-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center justify-between px-4 pt-5 pb-3">
+                <button onclick="closePixTransferFlow()" class="p-2 rounded-full hover:bg-gray-100">
+                    <i data-lucide="x" class="w-6 h-6 text-gray-700"></i>
+                </button>
+                <button onclick="openQrScanner()" class="p-2 rounded-full text-nu-purple hover:bg-purple-50">
+                    <i data-lucide="qr-code" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-2 flex-1">
+                <h1 class="text-2xl font-bold text-gray-900 leading-snug">Qual é o valor da transferência?</h1>
+                <p class="text-sm text-gray-500 mt-2">Saldo disponível em conta: <strong id="pix-transfer-balance" class="text-gray-900">R$ 0,00</strong></p>
+                <div class="mt-8 border-b-2 border-gray-200 focus-within:border-nu-purple pb-2 flex items-baseline gap-2">
+                    <span class="text-2xl font-bold text-gray-900">R$</span>
+                    <input id="pix-transfer-amount-input" type="text" inputmode="numeric" placeholder="0,00" oninput="maskCurrencyInput(this); onPixAmountInput();" class="w-full text-3xl font-bold text-gray-900 outline-none bg-transparent">
+                </div>
+                <p id="pix-transfer-error" class="hidden text-xs text-red-600 font-medium mt-2">Saldo insuficiente para esta transferência.</p>
+            </div>
+            <div class="px-5 py-6 flex justify-end">
+                <button id="pix-transfer-next-btn" onclick="goToPixRecipient()" disabled class="w-14 h-14 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center transition active:scale-95 disabled:cursor-not-allowed">
+                    <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="pix-transfer-recipient-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col overflow-y-auto no-scrollbar">
+            <div class="flex items-center px-4 pt-5 pb-3">
+                <button onclick="backToPixValue()" class="p-2 rounded-full hover:bg-gray-100">
+                    <i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-2 pb-6">
+                <h1 class="text-2xl font-bold text-gray-900 leading-snug">Para quem você quer transferir <span id="pix-recipient-amount-label" class="text-nu-purple">R$ 0,00</span>?</h1>
+                <p class="text-sm text-gray-500 mt-1.5">Digite um nome, CPF/CNPJ ou chave Pix</p>
+                <input id="pix-recipient-input" type="text" placeholder="Nome, CPF/CNPJ ou chave Pix" oninput="onPixRecipientInput()" class="w-full mt-6 pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-base font-medium text-gray-900">
+                <button id="pix-recipient-custom-btn" onclick="selectCustomRecipient()" class="hidden w-full mt-4 p-4 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-between text-left active:scale-[0.99] transition">
+                    <div>
+                        <p class="text-xs text-nu-purple font-semibold">Transferir para</p>
+                        <p id="pix-recipient-custom-name" class="text-sm font-bold text-gray-900 mt-0.5"></p>
+                    </div>
+                    <i data-lucide="arrow-right" class="w-5 h-5 text-nu-purple"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="pix-transfer-confirm-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3">
+                <button onclick="backToPixRecipient()" class="p-2 rounded-full hover:bg-gray-100">
+                    <i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-2 flex-1 overflow-y-auto no-scrollbar">
+                <h1 class="text-2xl font-bold text-gray-900">Você está transferindo</h1>
+                <p id="pix-confirm-amount" class="text-3xl font-bold text-nu-purple mt-2">R$ 0,00</p>
+                <p class="text-sm text-gray-500 mt-1">para <strong id="pix-confirm-name" class="text-gray-900"></strong></p>
+                <div class="mt-8 space-y-4 text-sm border-t border-gray-100 pt-5">
+                    <div class="flex justify-between"><span class="text-gray-500">Instituição</span><span id="pix-confirm-bank" class="font-semibold text-gray-900"></span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Chave Pix</span><span id="pix-confirm-key" class="font-semibold text-gray-900"></span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Tipo</span><span class="font-semibold text-gray-900">Pix</span></div>
+                </div>
+            </div>
+            <div class="p-5 border-t border-gray-100">
+                <button onclick="openPixPasswordScreen()" class="w-full py-4 rounded-full bg-nu-purple hover:bg-nu-purple-dark text-white font-semibold text-base active:scale-[0.98] transition shadow-lg">Transferir</button>
+            </div>
+        </div>
+
+        <div id="pix-transfer-password-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col justify-between">
+            <div>
+                <div class="flex items-center px-4 pt-5 pb-3">
+                    <button onclick="closePixPasswordScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button>
+                </div>
+                <div class="px-5 pt-2">
+                    <h1 class="text-2xl font-bold text-gray-900">Digite sua senha de 4 dígitos</h1>
+                    <div class="flex justify-center gap-6 mt-12">
+                        <div id="pin-dot-0" class="w-4 h-4 rounded-full border-2 border-gray-300"></div>
+                        <div id="pin-dot-1" class="w-4 h-4 rounded-full border-2 border-gray-300"></div>
+                        <div id="pin-dot-2" class="w-4 h-4 rounded-full border-2 border-gray-300"></div>
+                        <div id="pin-dot-3" class="w-4 h-4 rounded-full border-2 border-gray-300"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-y-2 gap-x-4 px-6 pb-8 pt-4 bg-gray-50 border-t border-gray-100">
+                <button onclick="pressPinKey('1')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">1</button>
+                <button onclick="pressPinKey('2')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">2</button>
+                <button onclick="pressPinKey('3')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">3</button>
+                <button onclick="pressPinKey('4')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">4</button>
+                <button onclick="pressPinKey('5')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">5</button>
+                <button onclick="pressPinKey('6')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">6</button>
+                <button onclick="pressPinKey('7')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">7</button>
+                <button onclick="pressPinKey('8')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">8</button>
+                <button onclick="pressPinKey('9')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">9</button>
+                <div></div>
+                <button onclick="pressPinKey('0')" class="py-4 text-2xl font-semibold rounded-2xl active:bg-gray-200">0</button>
+                <button onclick="backspacePin()" class="py-4 flex items-center justify-center rounded-2xl active:bg-gray-200"><i data-lucide="delete" class="w-6 h-6"></i></button>
+            </div>
+        </div>
+
+        <div id="pix-transfer-loading-screen" class="hidden fixed inset-0 w-full bg-white z-[60] flex-col justify-end p-6 pb-10">
+            <h2 class="text-2xl font-bold text-gray-900 mb-4">Transferindo...</h2>
+            <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                <div id="pix-loading-bar" class="h-full bg-nu-purple rounded-full"></div>
+            </div>
+        </div>
+
+        <div id="pix-transfer-success-screen" class="hidden fixed inset-0 w-full bg-white text-gray-900 z-[60] flex-col justify-between">
+            <div class="p-5">
+                <button onclick="finishPixTransfer()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button>
+                <div class="mt-10">
+                    <div class="w-16 h-16 rounded-full bg-emerald-500 flex items-center justify-center mb-6"><i data-lucide="check" class="w-9 h-9 text-white stroke-[3]"></i></div>
+                    <h1 class="text-2xl font-bold text-gray-900">Sua transferência foi concluída</h1>
+                    <p id="pix-success-amount" class="text-3xl font-bold text-gray-900 mt-3">R$ 0,00</p>
+                    <p id="pix-success-recipient" class="text-sm text-gray-500 mt-1">Para</p>
+                </div>
+            </div>
+            <div class="p-5">
+                <button onclick="openPixReceiptScreen()" class="w-full py-4 rounded-full bg-nu-purple text-white font-semibold flex items-center justify-center gap-2 shadow-lg"><i data-lucide="file-text" class="w-5 h-5"></i>Abrir comprovante</button>
+            </div>
+        </div>
+
+        <div id="pix-receipt-screen" class="hidden fixed inset-0 w-full bg-white z-[70] flex-col overflow-y-auto no-scrollbar">
+            <div class="px-5 pt-5 pb-2 flex items-center justify-between">
+                <span class="text-3xl font-extrabold tracking-tighter text-gray-800">nu</span>
+                <button onclick="closePixReceiptScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button>
+            </div>
+            <div class="px-5 pt-4 pb-8 space-y-4 text-sm">
+                <h1 class="text-3xl font-bold text-gray-900 leading-tight">Comprovante de<br>transferência</h1>
+                <div class="flex justify-between"><span class="font-semibold">Valor</span><span id="receipt-amount">R$ 0,00</span></div>
+                <div class="flex justify-between"><span class="font-semibold">Destino</span><span id="receipt-dest-name"></span></div>
+                <div class="flex justify-between"><span class="font-semibold">Chave Pix</span><span id="receipt-dest-key" class="break-all"></span></div>
+                <div class="flex justify-between"><span class="font-semibold">Pagador</span><span id="receipt-payer-name"></span></div>
+                <div class="flex justify-between"><span class="font-semibold">Autenticação</span><span id="receipt-auth-code" class="font-mono text-xs"></span></div>
+            </div>
+        </div>
+
+        <!-- ================= ÁREA PAGAR / RECARGA / CAIXINHAS / CARTÕES / CONTA / NOTIFICAÇÕES ================= -->
+        <div id="pay-screen" class="hidden fixed inset-0 w-full bg-white z-40 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closePayArea()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2"><h1 class="text-2xl font-bold text-gray-900 mb-4">O que você quer pagar?</h1></div>
+            <div class="divide-y divide-gray-100">
+                <button onclick="closePayArea(); openPixArea();" class="w-full px-5 py-4 flex items-center justify-between text-left"><span class="text-sm font-semibold">Pagar com Pix</span><i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i></button>
+                <button onclick="closePayArea(); openCreditCardScreen();" class="w-full px-5 py-4 flex items-center justify-between text-left"><span class="text-sm font-semibold">Pagar fatura do cartão</span><i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i></button>
+            </div>
+        </div>
+
+        <div id="recharge-screen" class="hidden fixed inset-0 w-full bg-white z-40 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeRechargeArea()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 flex-1">
+                <h1 class="text-2xl font-bold text-gray-900">Qual número você quer recarregar?</h1>
+                <input id="recharge-phone-input" type="tel" maxlength="15" placeholder="(00) 00000-0000" oninput="onRechargePhoneInput()" class="w-full mt-8 pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-2xl font-semibold">
+            </div>
+            <div class="p-5 flex justify-end">
+                <button id="recharge-phone-next-btn" onclick="goToRechargeOperator()" disabled class="w-14 h-14 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center"><i data-lucide="arrow-right" class="w-6 h-6"></i></button>
+            </div>
+        </div>
+
+        <div id="recharge-operator-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="backToRechargePhone()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 space-y-2.5">
+                <h1 class="text-2xl font-bold text-gray-900 mb-4">Qual é a operadora?</h1>
+                <button onclick="selectRechargeOperator('Vivo')" class="w-full p-4 rounded-2xl bg-nu-gray text-left font-semibold text-sm">Vivo</button>
+                <button onclick="selectRechargeOperator('Claro')" class="w-full p-4 rounded-2xl bg-nu-gray text-left font-semibold text-sm">Claro</button>
+                <button onclick="selectRechargeOperator('TIM')" class="w-full p-4 rounded-2xl bg-nu-gray text-left font-semibold text-sm">TIM</button>
+            </div>
+        </div>
+
+        <div id="recharge-value-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="backToRechargeOperator()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 grid grid-cols-2 gap-3">
+                <button onclick="selectRechargeValue(15)" class="py-5 rounded-2xl border-2 border-gray-200 text-lg font-bold">R$ 15</button>
+                <button onclick="selectRechargeValue(20)" class="py-5 rounded-2xl border-2 border-gray-200 text-lg font-bold">R$ 20</button>
+                <button onclick="selectRechargeValue(30)" class="py-5 rounded-2xl border-2 border-gray-200 text-lg font-bold">R$ 30</button>
+                <button onclick="selectRechargeValue(50)" class="py-5 rounded-2xl border-2 border-gray-200 text-lg font-bold">R$ 50</button>
+            </div>
+        </div>
+
+        <div id="recharge-confirm-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="backToRechargeValue()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 flex-1">
+                <h1 class="text-2xl font-bold text-gray-900">Confirme sua recarga</h1>
+                <p id="recharge-confirm-amount" class="text-3xl font-bold text-nu-purple mt-3">R$ 0,00</p>
+                <p id="recharge-confirm-phone" class="text-sm text-gray-500 mt-2"></p>
+                <p id="recharge-confirm-operator" class="text-sm text-gray-500 mt-1"></p>
+            </div>
+            <div class="p-5"><button onclick="submitRecharge()" class="w-full py-4 rounded-full bg-nu-purple text-white font-semibold shadow-lg">Confirmar recarga</button></div>
+        </div>
+
+        <div id="boxes-screen" class="hidden fixed inset-0 w-full bg-white z-40 flex-col overflow-y-auto no-scrollbar">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeBoxesArea()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 pb-8">
+                <h1 class="text-2xl font-bold text-gray-900">Caixinhas</h1>
+                <p id="boxes-total-display" class="text-xl font-bold text-nu-purple mt-2">R$ 0,00</p>
+                <div id="boxes-grid" class="grid grid-cols-2 gap-3 mt-6"></div>
+            </div>
+        </div>
+
+        <div id="box-create-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeCreateBoxScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 flex-1">
+                <h1 class="text-2xl font-bold text-gray-900">Nome da nova caixinha</h1>
+                <input id="box-new-name-input" type="text" placeholder="Ex: Viagem" class="w-full mt-7 pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-xl font-semibold">
+                <input id="box-new-goal-input" type="text" inputmode="numeric" placeholder="Meta (opcional)" oninput="maskCurrencyInput(this)" class="w-full mt-6 pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-xl font-semibold">
+            </div>
+            <div class="p-5"><button onclick="saveNewBox()" class="w-full py-4 rounded-full bg-nu-purple text-white font-semibold">Criar caixinha</button></div>
+        </div>
+
+        <div id="box-detail-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center justify-between px-4 pt-5 pb-3">
+                <button onclick="closeBoxDetailScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i></button>
+                <button onclick="deleteSelectedBox()" class="p-2 rounded-full text-red-500"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+            </div>
+            <div class="px-5 pt-2 flex-1">
+                <h1 id="box-detail-name" class="text-2xl font-bold text-gray-900">Caixinha</h1>
+                <p id="box-detail-balance" class="text-3xl font-bold text-nu-purple mt-2">R$ 0,00</p>
+                <div class="grid grid-cols-2 gap-3 mt-7">
+                    <button onclick="openBoxMoveScreen('deposit')" class="py-3.5 rounded-full bg-nu-purple text-white font-semibold text-sm">Guardar</button>
+                    <button onclick="openBoxMoveScreen('withdraw')" class="py-3.5 rounded-full bg-nu-gray text-gray-900 font-semibold text-sm">Resgatar</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="box-move-screen" class="hidden fixed inset-0 w-full bg-white z-[55] flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeBoxMoveScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 flex-1">
+                <h1 id="box-move-title" class="text-2xl font-bold text-gray-900">Valor</h1>
+                <p id="box-move-available" class="text-sm text-gray-500 mt-1">Disponível: R$ 0,00</p>
+                <input id="box-move-amount-input" type="text" inputmode="numeric" placeholder="0,00" oninput="maskCurrencyInput(this)" class="w-full mt-8 pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-3xl font-bold">
+            </div>
+            <div class="p-5"><button onclick="confirmBoxMove()" class="w-full py-4 rounded-full bg-nu-purple text-white font-semibold">Confirmar</button></div>
+        </div>
+
+        <div id="credit-card-screen" class="hidden fixed inset-0 w-full bg-white z-40 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeCreditCardScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="chevron-left" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2">
+                <p class="text-sm font-medium text-sky-600">Fatura atual</p>
+                <h1 id="cc-screen-invoice" class="text-3xl font-bold text-sky-600 mt-1">R$ 0,00</h1>
+                <p class="text-sm text-gray-500 mt-2">Limite disponível <span id="cc-screen-limit" class="font-semibold">R$ 0,00</span></p>
+            </div>
+        </div>
+
+        <div id="cards-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeCardsArea()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5">
+                <h1 class="text-2xl font-bold text-gray-900 mb-4">Meus cartões</h1>
+                <div id="physical-cards-list" class="mb-4"></div>
+                <div id="virtual-cards-list" class="space-y-2 mb-4"></div>
+                <button onclick="openCreateCardScreen()" class="w-full py-3.5 px-4 rounded-2xl bg-nu-gray font-semibold text-sm mb-2 text-left">Criar cartão virtual</button>
+                <button onclick="createTempCard()" class="w-full py-3.5 px-4 rounded-2xl bg-nu-gray font-semibold text-sm text-left">Criar cartão temporário (24h)</button>
+            </div>
+        </div>
+
+        <div id="create-card-screen" class="hidden fixed inset-0 w-full bg-white z-[60] flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeCreateCardScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 flex-1">
+                <h1 class="text-2xl font-bold text-gray-900">Nome do cartão virtual</h1>
+                <input id="new-card-name-input" type="text" placeholder="Ex: Assinaturas" class="w-full mt-8 pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-xl font-semibold">
+            </div>
+            <div class="p-5"><button onclick="createVirtualCard()" class="w-full py-4 rounded-full bg-nu-purple text-white font-semibold">Criar cartão virtual</button></div>
+        </div>
+
+        <div id="invite-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeInviteScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 flex-1">
+                <h1 class="text-2xl font-bold text-gray-900">Indique seus amigos</h1>
+                <div class="mt-6 p-4 rounded-2xl bg-nu-gray"><p id="invite-link-text" class="text-sm font-mono break-all">https://nubank.com.br/indicacao/nu-convite</p></div>
+            </div>
+            <div class="p-5"><button onclick="copyTextFallback(document.getElementById('invite-link-text').textContent, 'Link copiado!')" class="w-full py-4 rounded-full bg-nu-purple text-white font-semibold">Copiar link</button></div>
+        </div>
+
+        <div id="account-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col overflow-y-auto no-scrollbar">
+            <div class="flex items-center px-4 pt-5 pb-3"><button onclick="closeAccountScreen()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="chevron-left" class="w-6 h-6 text-gray-700"></i></button></div>
+            <div class="px-5 pt-2 pb-5 border-b border-gray-100">
+                <p class="text-sm text-gray-500">Saldo disponível</p>
+                <h1 id="account-balance-display" class="text-3xl font-bold text-gray-900 mt-1">R$ 0,00</h1>
+                <p class="text-sm text-gray-500 mt-3">Guardado: <strong id="account-saved-display">R$ 0,00</strong></p>
+            </div>
+            <div class="px-5 py-5 flex-1">
+                <h2 class="text-base font-bold text-gray-900 mb-3">Histórico</h2>
+                <div id="account-transactions-list" class="divide-y divide-gray-100"></div>
+            </div>
+        </div>
+
+        <div id="notifications-screen" class="hidden fixed inset-0 w-full bg-white z-50 flex-col overflow-y-auto no-scrollbar">
+            <div class="flex items-center justify-between px-4 pt-5 pb-3">
+                <button onclick="closeNotificationsCenter()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button>
+                <button onclick="requestNotificationPermission()" class="text-xs font-semibold text-nu-purple px-3 py-1.5 rounded-full bg-purple-50">Permissão</button>
+            </div>
+            <div class="px-5 pt-2 pb-6">
+                <h1 class="text-2xl font-bold text-gray-900">Notificações</h1>
+                <div class="grid grid-cols-2 gap-2.5 mt-5">
+                    <button onclick="triggerNubankNotification('pix_in')" class="p-3.5 rounded-2xl bg-nu-gray text-left text-xs font-bold">Pix recebido</button>
+                    <button onclick="triggerNubankNotification('card_buy')" class="p-3.5 rounded-2xl bg-nu-gray text-left text-xs font-bold">Compra no cartão</button>
+                </div>
+                <div id="notifications-history-list" class="space-y-3 mt-6"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modais -->
+    <div id="help-modal" class="hidden fixed inset-0 bg-black/50 z-[999] items-center justify-center p-5">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-gray-900">Ajuda</h3>
+            <p id="help-modal-text" class="text-sm text-gray-600 mt-2"></p>
+            <button onclick="closeHelp()" class="w-full mt-6 py-3.5 rounded-full bg-nu-purple text-white font-semibold text-sm">Entendi</button>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 z-[999] items-center justify-center p-5">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+            <h3 id="edit-modal-title" class="text-lg font-bold text-gray-900 mb-4">Editar</h3>
+            <input id="edit-modal-input" type="text" class="w-full pb-2.5 border-b-2 border-gray-200 focus:border-nu-purple outline-none text-xl font-semibold">
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeEditModal()" class="flex-1 py-3 rounded-full bg-nu-gray font-semibold text-sm">Cancelar</button>
+                <button onclick="saveEditModal()" class="flex-1 py-3 rounded-full bg-nu-purple text-white font-semibold text-sm">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_DATA = {
+            onboardingCompleted: false,
+            fullName: 'Usuário',
+            nickname: 'Usuário',
+            hidden: false,
+            darkMode: false,
+            notificationsEnabled: false,
+            notificationsHistory: [],
+            balance: 0.00,
+            loan: 0.00,
+            invoice: 0.00,
+            limit: 0.00,
+            cards: [],
+            transactions: [],
+            boxes: [],
+            profilePhoto: ''
+        };
+
+        let appData = { ...DEFAULT_DATA };
+        let currentEditField = null;
+
+        function formatBRL(value) {
+            return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+        function refreshIcons() {
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        }
+        function persistData() {
+            try { localStorage.setItem('nuclone_data', JSON.stringify(appData)); } catch (e) {}
+        }
+        function toggleScreen(id, show) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.toggle('hidden', !show);
+            el.classList.toggle('flex', !!show);
+            refreshIcons();
+        }
+        function showToast(msg) {
+            const existing = document.getElementById('nu-toast');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.id = 'nu-toast';
+            toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[1200] bg-gray-900 text-white text-xs font-semibold px-4 py-3 rounded-full shadow-xl';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2200);
+        }
+        function copyTextFallback(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            ta.remove();
+            showToast(successMsg || 'Copiado!');
+        }
+        function maskCurrencyInput(input) {
+            const digits = String(input.value || '').replace(/\D/g, '');
+            if (!digits) { input.value = ''; return; }
+            input.value = (parseInt(digits, 10) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function parseCurrencyInput(str) {
+            const digits = String(str || '').replace(/\D/g, '');
+            return digits ? parseInt(digits, 10) / 100 : 0;
+        }
+        function applyDarkMode() {
+            document.body.classList.toggle('dark', !!appData.darkMode);
+            const icon = document.getElementById('theme-toggle-icon');
+            if (icon) icon.setAttribute('data-lucide', appData.darkMode ? 'sun' : 'moon');
+            refreshIcons();
+        }
+        function toggleDarkMode() { appData.darkMode = !appData.darkMode; persistData(); applyDarkMode(); }
+        function togglePrivacy() { appData.hidden = !appData.hidden; persistData(); renderUI(); }
+
+        function renderUI() {
+            const mask = (v) => appData.hidden ? '•••••' : formatBRL(v);
+            const displayName = appData.nickname || appData.fullName || 'Usuário';
+            document.getElementById('greeting-name').textContent = displayName;
+            document.getElementById('profile-name-display').textContent = appData.fullName || displayName;
+            document.getElementById('balance-display').textContent = mask(appData.balance);
+            document.getElementById('loan-card-amount').textContent = mask(appData.loan);
+            document.getElementById('loan-display').textContent = mask(appData.loan);
+            document.getElementById('loan-screen-amount').textContent = mask(appData.loan);
+            document.getElementById('invoice-display').textContent = mask(appData.invoice);
+            document.getElementById('limit-display').textContent = mask(appData.limit);
+            document.getElementById('cc-screen-invoice').textContent = mask(appData.invoice);
+            document.getElementById('cc-screen-limit').textContent = mask(appData.limit);
+            document.getElementById('account-balance-display').textContent = mask(appData.balance);
+            const saved = (appData.boxes || []).reduce((s, b) => s + (b.balance || 0), 0);
+            document.getElementById('account-saved-display').textContent = mask(saved);
+            document.getElementById('privacy-eye-icon').setAttribute('data-lucide', appData.hidden ? 'eye-off' : 'eye');
+            refreshIcons();
+        }
+
+        function completeOnboarding() {
+            const fullName = (document.getElementById('onboard-fullname-input').value || '').trim();
+            const nickname = (document.getElementById('onboard-nickname-input').value || '').trim();
+            if (!fullName && !nickname) { document.getElementById('onboard-error').classList.remove('hidden'); return; }
+            appData.fullName = fullName || nickname;
+            appData.nickname = nickname || fullName.split(' ')[0];
+            appData.balance = parseCurrencyInput(document.getElementById('onboard-balance-input').value);
+            appData.loan = parseCurrencyInput(document.getElementById('onboard-loan-input').value);
+            appData.invoice = parseCurrencyInput(document.getElementById('onboard-invoice-input').value);
+            appData.limit = parseCurrencyInput(document.getElementById('onboard-limit-input').value);
+            appData.onboardingCompleted = true;
+            persistData(); renderUI(); toggleScreen('onboarding-screen', false);
+        }
+
+        function showHelp(text) { document.getElementById('help-modal-text').textContent = text; toggleScreen('help-modal', true); }
+        function closeHelp() { toggleScreen('help-modal', false); }
+        function openEditModal(field) {
+            currentEditField = field;
+            const input = document.getElementById('edit-modal-input');
+            document.getElementById('edit-modal-title').textContent = 'Editar ' + field;
+            if (field === 'name') { input.oninput = null; input.value = appData.fullName || ''; }
+            else { input.oninput = () => maskCurrencyInput(input); input.value = Number(appData[field] || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }); }
+            toggleScreen('edit-modal', true);
+        }
+        function closeEditModal() { toggleScreen('edit-modal', false); currentEditField = null; }
+        function saveEditModal() {
+            const raw = document.getElementById('edit-modal-input').value.trim();
+            if (currentEditField === 'name' && raw) { appData.fullName = raw; appData.nickname = raw.split(' ')[0]; }
+            else if (currentEditField) { appData[currentEditField] = parseCurrencyInput(raw); }
+            persistData(); renderUI(); closeEditModal();
+        }
+
+        async function requestNotificationPermission() {
+            const nativeNotif = window.Capacitor?.Plugins?.LocalNotifications;
+            if (nativeNotif) {
+                const perm = await nativeNotif.requestPermissions();
+                appData.notificationsEnabled = perm.display === 'granted';
+                persistData();
+                showToast(appData.notificationsEnabled ? 'Notificações ativadas!' : 'Permissão negada.');
+                return;
+            }
+            if ('Notification' in window) {
+                const perm = await Notification.requestPermission();
+                appData.notificationsEnabled = perm === 'granted';
+                persistData();
+            }
+        }
+        async function sendNubankNotification(title, body) {
+            appData.notificationsHistory.unshift({ title, body, time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) });
+            persistData();
+            const nativeNotif = window.Capacitor?.Plugins?.LocalNotifications;
+            if (nativeNotif) {
+                try {
+                    await nativeNotif.schedule({
+                        notifications: [{ id: Date.now() % 100000, title: 'Nubank', body: `${title} — ${body}`, smallIcon: 'ic_stat_nu', iconColor: '#820AD1' }]
+                    });
+                } catch (e) {}
+            }
+        }
+        function triggerNubankNotification(kind) {
+            if (kind === 'pix_in') sendNubankNotification('Pix recebido', 'Você recebeu um Pix de R$ 250,00.');
+            else sendNubankNotification('Compra aprovada', 'Compra de R$ 64,90 aprovada.');
+            renderNotificationsHistory();
+        }
+        function openNotificationsCenter() { renderNotificationsHistory(); toggleScreen('notifications-screen', true); }
+        function closeNotificationsCenter() { toggleScreen('notifications-screen', false); }
+        function renderNotificationsHistory() {
+            document.getElementById('notifications-history-list').innerHTML = (appData.notificationsHistory || []).map(n => `<div class="p-3 rounded-2xl bg-nu-gray text-xs"><strong>${n.title}</strong>: ${n.body}</div>`).join('');
+        }
+
+        // Empréstimo
+        let loanSimState = { type: 'Empréstimo pessoal', rateMonthly: 2.15, installments: 12 };
+        function openLoanSimScreen(typeLabel, customRate) {
+            loanSimState = { type: typeLabel, rateMonthly: customRate || 2.15, installments: 12 };
+            document.getElementById('loan-sim-type-badge').textContent = typeLabel;
+            document.getElementById('loan-sim-available').textContent = formatBRL(appData.loan);
+            document.getElementById('loan-sim-rate-label').textContent = `${loanSimState.rateMonthly.toFixed(2).replace('.', ',')}% a.m.`;
+            document.getElementById('loan-sim-amount-input').value = '';
+            updateLoanSimSummary();
+            toggleScreen('loan-sim-screen', true);
+        }
+        function closeLoanSimScreen() { toggleScreen('loan-sim-screen', false); }
+        function selectLoanInstallments(n, el) {
+            loanSimState.installments = n;
+            document.querySelectorAll('.loan-inst-btn').forEach(b => b.className = 'loan-inst-btn py-3 rounded-2xl border-2 border-gray-200 text-sm font-semibold');
+            el.className = 'loan-inst-btn py-3 rounded-2xl border-2 border-nu-purple bg-purple-50 text-sm font-semibold text-nu-purple';
+            updateLoanSimSummary();
+        }
+        function updateLoanSimSummary() {
+            const val = parseCurrencyInput(document.getElementById('loan-sim-amount-input').value);
+            const btn = document.getElementById('loan-sim-confirm-btn');
+            const err = document.getElementById('loan-sim-error');
+            if (val <= 0 || val > appData.loan) {
+                err.classList.toggle('hidden', val === 0);
+                btn.disabled = true;
+                return;
+            }
+            err.classList.add('hidden');
+            btn.disabled = false;
+            const r = loanSimState.rateMonthly / 100;
+            const n = loanSimState.installments;
+            const inst = val * ((r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+            document.getElementById('loan-sim-installment-value').textContent = formatBRL(inst);
+            document.getElementById('loan-sim-total-value').textContent = formatBRL(inst * n);
+        }
+        function contractLoan() {
+            const val = parseCurrencyInput(document.getElementById('loan-sim-amount-input').value);
+            if (val <= 0 || val > appData.loan) return;
+            appData.balance = Number((appData.balance + val).toFixed(2));
+            appData.loan = Math.max(0, Number((appData.loan - val).toFixed(2)));
+            appData.transactions.unshift({ type: 'in', title: loanSimState.type, subtitle: 'Crédito em conta', amount: val });
+            persistData(); renderUI(); closeLoanSimScreen(); showToast('Empréstimo contratado!');
+        }
+        function openLoanCollateralScreen() { toggleScreen('loan-collateral-screen', true); }
+        function closeLoanCollateralScreen() { toggleScreen('loan-collateral-screen', false); }
+        function openMyLoansScreen() { document.getElementById('my-loans-list').innerHTML = '<p class="text-sm text-gray-500">Nenhum contrato ativo.</p>'; toggleScreen('my-loans-screen', true); }
+        function closeMyLoansScreen() { toggleScreen('my-loans-screen', false); }
+
+        // Recarga
+        let rechargeState = { phone: '', operator: '', amount: 0 };
+        function openRechargeArea() { document.getElementById('recharge-phone-input').value = ''; onRechargePhoneInput(); toggleScreen('recharge-screen', true); }
+        function closeRechargeArea() { ['recharge-screen', 'recharge-operator-screen', 'recharge-value-screen', 'recharge-confirm-screen'].forEach(id => toggleScreen(id, false)); }
+        function onRechargePhoneInput() {
+            const input = document.getElementById('recharge-phone-input');
+            const btn = document.getElementById('recharge-phone-next-btn');
+            const d = input.value.replace(/\D/g, '').slice(0, 11);
+            btn.disabled = d.length < 10;
+            btn.className = d.length >= 10 ? 'w-14 h-14 rounded-full bg-nu-purple text-white flex items-center justify-center' : 'w-14 h-14 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center';
+        }
+        function goToRechargeOperator() { rechargeState.phone = document.getElementById('recharge-phone-input').value; toggleScreen('recharge-operator-screen', true); }
+        function backToRechargePhone() { toggleScreen('recharge-operator-screen', false); }
+        function selectRechargeOperator(op) { rechargeState.operator = op; toggleScreen('recharge-value-screen', true); }
+        function backToRechargeOperator() { toggleScreen('recharge-value-screen', false); }
+        function selectRechargeValue(amt) {
+            rechargeState.amount = amt;
+            document.getElementById('recharge-confirm-amount').textContent = formatBRL(amt);
+            document.getElementById('recharge-confirm-phone').textContent = rechargeState.phone;
+            document.getElementById('recharge-confirm-operator').textContent = rechargeState.operator;
+            toggleScreen('recharge-confirm-screen', true);
+        }
+        function backToRechargeValue() { toggleScreen('recharge-confirm-screen', false); }
+        function submitRecharge() {
+            appData.balance = Math.max(0, Number((appData.balance - rechargeState.amount).toFixed(2)));
+            appData.transactions.unshift({ type: 'out', title: 'Recarga', subtitle: rechargeState.phone, amount: rechargeState.amount });
+            persistData(); renderUI(); closeRechargeArea(); showToast('Recarga realizada!');
+        }
+
+        // Caixinhas
+        let selectedBoxId = null, boxMoveMode = 'deposit';
+        function openBoxesArea() { renderBoxesList(); toggleScreen('boxes-screen', true); }
+        function closeBoxesArea() { toggleScreen('boxes-screen', false); }
+        function renderBoxesList() {
+            const total = appData.boxes.reduce((s, b) => s + (b.balance || 0), 0);
+            document.getElementById('boxes-total-display').textContent = formatBRL(total);
+            document.getElementById('boxes-grid').innerHTML = appData.boxes.map(b => `<button onclick="openBoxDetail('${b.id}')" class="p-4 rounded-2xl bg-nu-gray text-left"><p class="text-sm font-semibold">${b.name}</p><p class="text-xs text-gray-500">${formatBRL(b.balance)}</p></button>`).join('') + `<button onclick="openCreateBoxScreen()" class="p-4 rounded-2xl border-2 border-dashed border-gray-300 text-xs font-semibold">+ Nova caixinha</button>`;
+        }
+        function openCreateBoxScreen() { toggleScreen('box-create-screen', true); }
+        function closeCreateBoxScreen() { toggleScreen('box-create-screen', false); }
+        function saveNewBox() {
+            const name = document.getElementById('box-new-name-input').value.trim() || 'Caixinha';
+            appData.boxes.push({ id: 'box-' + Date.now(), name, balance: 0, goal: parseCurrencyInput(document.getElementById('box-new-goal-input').value) });
+            persistData(); closeCreateBoxScreen(); renderBoxesList();
+        }
+        function openBoxDetail(id) {
+            selectedBoxId = id;
+            const b = appData.boxes.find(x => x.id === id);
+            document.getElementById('box-detail-name').textContent = b.name;
+            document.getElementById('box-detail-balance').textContent = formatBRL(b.balance);
+            toggleScreen('box-detail-screen', true);
+        }
+        function closeBoxDetailScreen() { toggleScreen('box-detail-screen', false); }
+        function deleteSelectedBox() {
+            appData.boxes = appData.boxes.filter(x => x.id !== selectedBoxId);
+            persistData(); closeBoxDetailScreen(); renderBoxesList();
+        }
+        function openBoxMoveScreen(mode) { boxMoveMode = mode; document.getElementById('box-move-amount-input').value = ''; toggleScreen('box-move-screen', true); }
+        function closeBoxMoveScreen() { toggleScreen('box-move-screen', false); }
+        function confirmBoxMove() {
+            const b = appData.boxes.find(x => x.id === selectedBoxId);
+            const val = parseCurrencyInput(document.getElementById('box-move-amount-input').value);
+            if (boxMoveMode === 'deposit' && val <= appData.balance) { appData.balance -= val; b.balance += val; }
+            else if (boxMoveMode === 'withdraw' && val <= b.balance) { b.balance -= val; appData.balance += val; }
+            persistData(); renderUI(); closeBoxMoveScreen(); openBoxDetail(b.id); renderBoxesList();
+        }
+
+        // Pix
+        let pixTransferState = { amount: 0, name: '', key: '', pin: '' };
+        function openPixTransferValue() { document.getElementById('pix-transfer-amount-input').value = ''; document.getElementById('pix-transfer-balance').textContent = formatBRL(appData.balance); onPixAmountInput(); toggleScreen('pix-transfer-value-screen', true); }
+        function openPixScheduleValue() { openPixTransferValue(); }
+        function closePixTransferFlow() { ['pix-transfer-value-screen', 'pix-transfer-recipient-screen', 'pix-transfer-confirm-screen', 'pix-transfer-password-screen', 'pix-transfer-loading-screen', 'pix-transfer-success-screen', 'pix-receipt-screen'].forEach(id => toggleScreen(id, false)); }
+        function onPixAmountInput() {
+            const val = parseCurrencyInput(document.getElementById('pix-transfer-amount-input').value);
+            const ok = val > 0 && val <= appData.balance;
+            const btn = document.getElementById('pix-transfer-next-btn');
+            btn.disabled = !ok;
+            btn.className = ok ? 'w-14 h-14 rounded-full bg-nu-purple text-white flex items-center justify-center' : 'w-14 h-14 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center';
+        }
+        function goToPixRecipient() {
+            pixTransferState.amount = parseCurrencyInput(document.getElementById('pix-transfer-amount-input').value);
+            document.getElementById('pix-recipient-amount-label').textContent = formatBRL(pixTransferState.amount);
+            document.getElementById('pix-recipient-input').value = '';
+            document.getElementById('pix-recipient-custom-btn').classList.add('hidden');
+            toggleScreen('pix-transfer-recipient-screen', true);
+        }
+        function backToPixValue() { toggleScreen('pix-transfer-recipient-screen', false); }
+        function onPixRecipientInput() {
+            const v = document.getElementById('pix-recipient-input').value.trim();
+            document.getElementById('pix-recipient-custom-name').textContent = v;
+            document.getElementById('pix-recipient-custom-btn').classList.toggle('hidden', !v);
+        }
+        function selectCustomRecipient() {
+            const v = document.getElementById('pix-recipient-input').value.trim();
+            pixTransferState.name = v; pixTransferState.key = v;
+            document.getElementById('pix-confirm-amount').textContent = formatBRL(pixTransferState.amount);
+            document.getElementById('pix-confirm-name').textContent = v;
+            document.getElementById('pix-confirm-bank').textContent = 'Instituição destino';
+            document.getElementById('pix-confirm-key').textContent = v;
+            toggleScreen('pix-transfer-confirm-screen', true);
+        }
+        function backToPixRecipient() { toggleScreen('pix-transfer-confirm-screen', false); }
+        function openPixPasswordScreen() { pixTransferState.pin = ''; updatePinDots(); toggleScreen('pix-transfer-password-screen', true); }
+        function closePixPasswordScreen() { toggleScreen('pix-transfer-password-screen', false); }
+        function updatePinDots() { for (let i = 0; i < 4; i++) document.getElementById(`pin-dot-${i}`).className = i < pixTransferState.pin.length ? 'w-4 h-4 rounded-full bg-nu-purple' : 'w-4 h-4 rounded-full border-2 border-gray-300'; }
+        function pressPinKey(d) { if (pixTransferState.pin.length >= 4) return; pixTransferState.pin += d; updatePinDots(); if (pixTransferState.pin.length === 4) setTimeout(executePixTransfer, 200); }
+        function backspacePin() { pixTransferState.pin = pixTransferState.pin.slice(0, -1); updatePinDots(); }
+        function executePixTransfer() {
+            const bar = document.getElementById('pix-loading-bar');
+            bar.classList.remove('animate-loading-bar'); void bar.offsetWidth; bar.classList.add('animate-loading-bar');
+            toggleScreen('pix-transfer-loading-screen', true);
+            setTimeout(() => {
+                appData.balance = Math.max(0, Number((appData.balance - pixTransferState.amount).toFixed(2)));
+                appData.transactions.unshift({ type: 'out', title: 'Transferência enviada', subtitle: pixTransferState.name, amount: pixTransferState.amount });
+                persistData(); renderUI();
+                sendNubankNotification('Transferência enviada', `Você enviou ${formatBRL(pixTransferState.amount)}.`);
+                toggleScreen('pix-transfer-loading-screen', false);
+                document.getElementById('pix-success-amount').textContent = formatBRL(pixTransferState.amount);
+                document.getElementById('pix-success-recipient').textContent = `Para ${pixTransferState.name}`;
+                toggleScreen('pix-transfer-success-screen', true);
+            }, 1850);
+        }
+        function openPixReceiptScreen() {
+            document.getElementById('receipt-amount').textContent = formatBRL(pixTransferState.amount);
+            document.getElementById('receipt-dest-name').textContent = pixTransferState.name;
+            document.getElementById('receipt-dest-key').textContent = pixTransferState.key;
+            document.getElementById('receipt-payer-name').textContent = appData.fullName;
+            document.getElementById('receipt-auth-code').textContent = String(Date.now());
+            toggleScreen('pix-receipt-screen', true);
+        }
+        function closePixReceiptScreen() { toggleScreen('pix-receipt-screen', false); }
+        function finishPixTransfer() { closePixTransferFlow(); closePixArea(); }
+
+        // Cartões e navegação
+        function openCardsArea() {
+            document.getElementById('physical-cards-list').innerHTML = '<p class="text-xs text-gray-500">Sem cartão físico.</p>';
+            document.getElementById('virtual-cards-list').innerHTML = appData.cards.map(c => `<div class="p-3 rounded-2xl bg-nu-gray text-sm font-semibold">${c.name} •••• ${c.last4}</div>`).join('');
+            toggleScreen('cards-screen', true);
+        }
+        function closeCardsArea() { toggleScreen('cards-screen', false); }
+        function openCreateCardScreen() { toggleScreen('create-card-screen', true); }
+        function closeCreateCardScreen() { toggleScreen('create-card-screen', false); }
+        function createVirtualCard() {
+            const name = document.getElementById('new-card-name-input').value.trim() || 'Cartão virtual';
+            appData.cards.push({ name, last4: String(Math.floor(1000 + Math.random() * 9000)) });
+            persistData(); closeCreateCardScreen(); openCardsArea();
+        }
+        function createTempCard() {
+            appData.cards.push({ name: 'Temporário (24h)', last4: String(Math.floor(1000 + Math.random() * 9000)) });
+            persistData(); openCardsArea();
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem('nuclone_data');
+                if (raw) appData = { ...DEFAULT_DATA, ...JSON.parse(raw) };
+            } catch (e) {}
+            applyDarkMode();
+            renderUI();
+            if (!appData.onboardingCompleted) toggleScreen('onboarding-screen', true);
+        }
+
+        function openProfileScreen() { toggleScreen('profile-screen', true); }
+        function closeProfileScreen() { toggleScreen('profile-screen', false); }
+        function openInviteScreen() { toggleScreen('invite-screen', true); }
+        function closeInviteScreen() { toggleScreen('invite-screen', false); }
+        function openPixArea() { toggleScreen('pix-screen', true); }
+        function closePixArea() { toggleScreen('pix-screen', false); }
+        function openPayArea() { toggleScreen('pay-screen', true); }
+        function closePayArea() { toggleScreen('pay-screen', false); }
+        function openLoanArea() { toggleScreen('loan-screen', true); }
+        function closeLoanArea() { toggleScreen('loan-screen', false); }
+        function openTransferArea() { openPixTransferValue(); }
+        function openCreditCardScreen() { toggleScreen('credit-card-screen', true); }
+        function closeCreditCardScreen() { toggleScreen('credit-card-screen', false); }
+        function openAccountScreen() {
+            document.getElementById('account-transactions-list').innerHTML = (appData.transactions || []).length
+                ? appData.transactions.map(tx => `<div class="py-3 flex justify-between text-sm"><span>${tx.title}</span><span class="font-semibold">${tx.type === 'in' ? '+' : '-'}${formatBRL(tx.amount)}</span></div>`).join('')
+                : '<p class="text-sm text-gray-500 py-4">Nenhuma movimentação.</p>';
+            renderUI();
+            toggleScreen('account-screen', true);
+        }
+        function closeAccountScreen() { toggleScreen('account-screen', false); }
+
+        window.addEventListener('DOMContentLoaded', () => { loadData(); refreshIcons(); });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>
+```

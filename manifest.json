@@ -1,0 +1,8 @@
+{
+  "name": "Nubank",
+  "short_name": "Nubank",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#820AD1",
+  "theme_color": "#820AD1"
+}
